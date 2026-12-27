@@ -8,6 +8,7 @@ Every application season, lakhs of candidates hit the same wall at the upload st
 
 ## Features
 
+- **Page preview** — see the uploaded PDF page by page before compressing, and the compressed first page after, so readability can be checked before downloading
 - **Target-size presets** for common form limits (100 / 200 / 300 / 500 KB, 1 MB) plus a custom KB limit
 - **Hits the target, honestly** — each page gets its share of the budget and is encoded at the highest quality that fits; if a dense scan truly cannot reach a tiny limit, the tool says so instead of pretending
 - **Already under the limit?** It tells you, so you can upload the original as it is

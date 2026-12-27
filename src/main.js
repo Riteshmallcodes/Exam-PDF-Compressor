@@ -1,5 +1,5 @@
 import './styles.css';
-import { loadPdf, compressPdf } from './lib/compressor.js';
+import { loadPdf, loadPdfBytes, compressPdf, renderPreview } from './lib/compressor.js';
 import {
   PRESETS,
   MAX_PAGES,
@@ -28,6 +28,9 @@ const result = $('result');
 
 let currentFile = null;
 let currentDoc = null;
+let resultDoc = null;
+let previewPage = 1;
+let previewToken = 0;
 let selectedKb = 300;
 let downloadUrl = null;
 
@@ -85,6 +88,25 @@ function showError(message) {
   errorBox.textContent = message || '';
 }
 
+async function showPreview(pageNumber) {
+  if (!currentDoc) return;
+  previewPage = Math.min(Math.max(1, pageNumber), currentDoc.numPages);
+  const token = ++previewToken;
+  $('previewLabel').textContent = `Page ${previewPage} of ${currentDoc.numPages}`;
+  $('previewPrev').disabled = previewPage <= 1;
+  $('previewNext').disabled = previewPage >= currentDoc.numPages;
+  try {
+    const url = await renderPreview(currentDoc, previewPage);
+    if (token !== previewToken) return; // a newer page was asked for
+    $('previewImg').src = url;
+  } catch (err) {
+    if (token === previewToken) console.error('Preview failed:', err);
+  }
+}
+
+$('previewPrev').addEventListener('click', () => showPreview(previewPage - 1));
+$('previewNext').addEventListener('click', () => showPreview(previewPage + 1));
+
 async function acceptFile(file) {
   showError('');
   result.hidden = true;
@@ -93,25 +115,37 @@ async function acceptFile(file) {
     showError('That is not a PDF file. Please choose a .pdf document.');
     return;
   }
+  if (file.size === 0) {
+    showError('This file is empty (0 bytes). Please choose the real PDF.');
+    return;
+  }
   if (file.size > MAX_FILE_BYTES) {
     showError(`This PDF is ${formatBytes(file.size)} — the limit here is 50 MB. Split it or scan at a lower setting first.`);
     return;
   }
+  $('readingStatus').hidden = false;
+  dropzone.hidden = true;
   try {
     const doc = await loadPdf(file);
     if (doc.numPages > MAX_PAGES) {
+      await doc.destroy();
       showError(`This PDF has ${doc.numPages} pages — this tool handles up to ${MAX_PAGES} pages at a time. Split the file and compress each part.`);
+      dropzone.hidden = false;
       return;
     }
+    if (currentDoc) await currentDoc.destroy();
     currentFile = file;
     currentDoc = doc;
     $('fileName').textContent = file.name;
     $('fileMeta').textContent = `${formatBytes(file.size)} · ${doc.numPages} page${doc.numPages === 1 ? '' : 's'}`;
     fileInfo.hidden = false;
-    dropzone.hidden = true;
     refreshTargetUi();
+    await showPreview(1);
   } catch (err) {
+    dropzone.hidden = false;
     showError(err.message);
+  } finally {
+    $('readingStatus').hidden = true;
   }
 }
 
@@ -139,8 +173,14 @@ for (const event of ['dragleave', 'drop']) {
 dropzone.addEventListener('drop', (e) => acceptFile(e.dataTransfer.files[0]));
 
 function reset() {
+  if (currentDoc) currentDoc.destroy();
+  if (resultDoc) resultDoc.destroy();
   currentFile = null;
   currentDoc = null;
+  resultDoc = null;
+  previewToken += 1;
+  $('previewImg').removeAttribute('src');
+  $('resultPreviewImg').removeAttribute('src');
   fileInput.value = '';
   fileInfo.hidden = true;
   dropzone.hidden = false;
@@ -160,6 +200,8 @@ compressBtn.addEventListener('click', async () => {
   showError('');
   result.hidden = true;
   compressBtn.disabled = true;
+  $('previewPrev').disabled = true;
+  $('previewNext').disabled = true;
   progressWrap.hidden = false;
   progressFill.style.width = '0%';
   progressText.textContent = 'Reading pages…';
@@ -189,12 +231,26 @@ compressBtn.addEventListener('click', async () => {
       ? 'Open the PDF once and check every page is clearly readable before uploading it to the form.'
       : `This scan is dense, so even the smallest readable version is ${formatBytes(out.sizeBytes)}, above your ${formatBytes(check.kb * 1024)} limit. ` +
         'Try a slightly higher limit, fewer pages per file, or re-scan in black-and-white at 200 DPI.';
+    // Show the compressed first page so readability can be checked
+    // before downloading. A preview failure must not hide the result.
+    try {
+      if (resultDoc) await resultDoc.destroy();
+      resultDoc = await loadPdfBytes(out.bytes);
+      $('resultPreviewImg').src = await renderPreview(resultDoc, 1);
+    } catch (err) {
+      console.error('Result preview failed:', err);
+      $('resultPreviewImg').removeAttribute('src');
+    }
     result.hidden = false;
     result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   } catch (err) {
     showError(`Compression failed: ${err.message}`);
   } finally {
     progressWrap.hidden = true;
+    if (currentDoc) {
+      $('previewPrev').disabled = previewPage <= 1;
+      $('previewNext').disabled = previewPage >= currentDoc.numPages;
+    }
     refreshTargetUi();
   }
 });

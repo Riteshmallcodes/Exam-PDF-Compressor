@@ -76,6 +76,47 @@ export function outputName(originalName, targetKb) {
   return `${base}-under-${Math.round(targetKb)}kb.pdf`;
 }
 
+// True when the bytes start with the PDF signature. The signature may sit
+// a little way into the file (some producers prepend junk), so scan the
+// first kilobyte the same way PDF readers do.
+export function isPdfBytes(bytes) {
+  if (!bytes || bytes.length < 5) return false;
+  const limit = Math.min(bytes.length - 4, 1024);
+  for (let i = 0; i < limit; i += 1) {
+    if (
+      bytes[i] === 0x25 && // %
+      bytes[i + 1] === 0x50 && // P
+      bytes[i + 2] === 0x44 && // D
+      bytes[i + 3] === 0x46 && // F
+      bytes[i + 4] === 0x2d // -
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// Turn a PDF.js load failure into a message that names the real cause.
+// The old code called every failure "damaged", which hid a missing worker
+// file behind a wrong diagnosis.
+export function pdfErrorMessage(err) {
+  const name = err?.name || '';
+  const detail = String(err?.message || '');
+  if (name === 'PasswordException') {
+    return 'This PDF is password-protected. Remove the password first, then try again.';
+  }
+  if (name === 'InvalidPDFException') {
+    return 'This PDF is damaged or incomplete, so it cannot be opened. Try downloading or scanning it again.';
+  }
+  if (name === 'MissingPDFException') {
+    return 'The PDF could not be found. Please choose the file again.';
+  }
+  if (/worker/i.test(detail)) {
+    return 'The PDF reader inside this tool could not start. Refresh the page and try again — if it keeps happening, the site files are incomplete.';
+  }
+  return `This PDF could not be opened (${name || 'unknown error'}${detail ? `: ${detail}` : ''}). Try a different copy of the file.`;
+}
+
 export function savedPercent(originalBytes, newBytes) {
   if (!originalBytes || originalBytes <= 0) return 0;
   return Math.max(0, Math.round((1 - newBytes / originalBytes) * 100));

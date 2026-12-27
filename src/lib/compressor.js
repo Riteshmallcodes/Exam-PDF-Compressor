@@ -8,29 +8,51 @@
 // says so plainly before the user downloads anything.
 
 import * as pdfjsLib from 'pdfjs-dist';
-import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+// ?worker makes Vite bundle the PDF.js worker as part of the build and
+// hand us a Worker constructor, so there is no separate worker URL to get
+// wrong on a GitHub Pages sub-path. vite.config.js forces the emitted
+// chunk to a .js filename (a .mjs worker file was once missed at publish
+// time, 404'd live, and every PDF failed to open).
+import PdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?worker';
 import { PDFDocument } from 'pdf-lib';
 import {
   RENDER_WIDTHS,
   perPageBudgetBytes,
   startWidthForBudget,
   nextFactor,
+  isPdfBytes,
+  pdfErrorMessage,
 } from './compressPlan.js';
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
+pdfjsLib.GlobalWorkerOptions.workerPort = new PdfWorker();
 
 export async function loadPdf(file) {
   const data = new Uint8Array(await file.arrayBuffer());
-  let doc;
-  try {
-    doc = await pdfjsLib.getDocument({ data }).promise;
-  } catch (err) {
-    if (err?.name === 'PasswordException') {
-      throw new Error('This PDF is password-protected. Remove the password first, then try again.');
-    }
-    throw new Error('This file could not be read as a PDF. It may be damaged or not a real PDF.');
+  return loadPdfBytes(data);
+}
+
+export async function loadPdfBytes(bytes) {
+  if (!bytes || bytes.length === 0) {
+    throw new Error('This file is empty (0 bytes). Please choose the real PDF.');
   }
-  return doc;
+  if (!isPdfBytes(bytes)) {
+    throw new Error('This is not a PDF file — its contents are not PDF data, whatever the name says. Please choose a .pdf document.');
+  }
+  try {
+    // Copy: PDF.js may detach the buffer it is given, and the caller may
+    // still need its own bytes (e.g. the compressed result for download).
+    return await pdfjsLib.getDocument({ data: bytes.slice() }).promise;
+  } catch (err) {
+    console.error('PDF load failed:', err);
+    throw new Error(pdfErrorMessage(err));
+  }
+}
+
+// Render one page as a preview image (data URL) at a readable width.
+export async function renderPreview(doc, pageNumber, widthPx = 1000) {
+  const page = await doc.getPage(pageNumber);
+  const { canvas } = await renderPage(page, widthPx);
+  return canvas.toDataURL('image/jpeg', 0.88);
 }
 
 function canvasToJpegBytes(canvas, quality) {

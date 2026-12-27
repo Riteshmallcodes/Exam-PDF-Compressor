@@ -8,8 +8,8 @@
       name="description"
       content="Compress scanned PDFs — marksheets, certificates, ID copies — under the KB limit exam forms demand. Free, private, runs fully in your browser."
     />
-    <script type="module" crossorigin src="./assets/index-Dx8DjmN3.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-DY-BhhPB.css">
+    <script type="module" crossorigin src="./assets/index-DEqFuSGh.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-D6UWupdQ.css">
   </head>
   <body>
     <main class="page">
@@ -30,12 +30,24 @@
           <input id="fileInput" type="file" accept="application/pdf,.pdf" hidden />
         </div>
 
+        <p id="readingStatus" class="reading-status" hidden>Reading your PDF…</p>
+
         <div id="fileInfo" class="file-info" hidden>
-          <div>
-            <p id="fileName" class="file-name"></p>
-            <p id="fileMeta" class="file-meta"></p>
+          <figure class="preview">
+            <img id="previewImg" class="preview-img" alt="Preview of the uploaded PDF page" />
+            <figcaption class="preview-bar">
+              <button id="previewPrev" type="button" class="preview-nav" aria-label="Previous page">‹ Prev</button>
+              <span id="previewLabel" class="preview-label"></span>
+              <button id="previewNext" type="button" class="preview-nav" aria-label="Next page">Next ›</button>
+            </figcaption>
+          </figure>
+          <div class="file-row">
+            <div>
+              <p id="fileName" class="file-name"></p>
+              <p id="fileMeta" class="file-meta"></p>
+            </div>
+            <button id="changeFile" type="button" class="link-btn">Change file</button>
           </div>
-          <button id="changeFile" type="button" class="link-btn">Change file</button>
         </div>
 
         <div id="alreadyOk" class="notice ok" hidden></div>
@@ -77,6 +89,12 @@
               <span id="sizeSaved" class="size-value"></span>
             </div>
           </div>
+          <figure class="preview result-preview">
+            <img id="resultPreviewImg" class="preview-img" alt="Preview of the compressed PDF, first page" />
+            <figcaption class="preview-bar">
+              <span class="preview-label">Compressed PDF — page 1. Check the text is still readable.</span>
+            </figcaption>
+          </figure>
           <p id="resultNote" class="result-note"></p>
           <a id="downloadBtn" class="primary download" download>Download compressed PDF</a>
           <button id="againBtn" type="button" class="link-btn">Compress another PDF</button>
