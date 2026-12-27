@@ -1,0 +1,1 @@
+{"dependencies":{"pdf-lib":"^1.17.1","pdfjs-dist":"^6.5.438"},"devDependencies":{"vite":"^8.4.6"},"name":"exam-pdf-compressor","private":true,"scripts":{"build":"vite build","dev":"vite","preview":"vite preview","test":"node --test test/compressPlan.test.mjs"},"type":"module","version":"1.0.0"}

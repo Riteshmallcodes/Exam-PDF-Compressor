@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Exam PDF Compressor — Shrink your PDF under 300 KB</title>
+    <meta
+      name="description"
+      content="Compress scanned PDFs — marksheets, certificates, ID copies — under the KB limit exam forms demand. Free, private, runs fully in your browser."
+    />
+  </head>
+  <body>
+    <main class="page">
+      <header class="hero">
+        <p class="eyebrow">For SSC · RRB · IBPS · NEET · JEE · CUET forms</p>
+        <h1>Exam PDF Compressor</h1>
+        <p class="sub">
+          The form says <strong>“PDF must be under 300 KB”</strong> and your scan is 4 MB?
+          Drop it here, pick the limit, download the smaller PDF.
+          Your file never leaves your device.
+        </p>
+      </header>
+
+      <section class="card">
+        <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="Choose a PDF file">
+          <p class="drop-title">Drop your PDF here</p>
+          <p class="drop-sub">or tap to choose a file · up to 50 MB · up to 30 pages</p>
+          <input id="fileInput" type="file" accept="application/pdf,.pdf" hidden />
+        </div>
+
+        <div id="fileInfo" class="file-info" hidden>
+          <div>
+            <p id="fileName" class="file-name"></p>
+            <p id="fileMeta" class="file-meta"></p>
+          </div>
+          <button id="changeFile" type="button" class="link-btn">Change file</button>
+        </div>
+
+        <div id="alreadyOk" class="notice ok" hidden></div>
+
+        <fieldset class="targets">
+          <legend>Compress to</legend>
+          <div id="presetRow" class="preset-row"></div>
+          <label class="custom-row">
+            <span>Custom limit</span>
+            <input id="customKb" type="number" min="20" max="10240" step="10" placeholder="e.g. 250" />
+            <span>KB</span>
+          </label>
+          <p id="targetError" class="error" hidden></p>
+        </fieldset>
+
+        <button id="compressBtn" type="button" class="primary" disabled>Compress PDF</button>
+
+        <div id="progressWrap" class="progress-wrap" hidden>
+          <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
+          <p id="progressText" class="progress-text"></p>
+        </div>
+
+        <p id="errorBox" class="error" hidden></p>
+
+        <div id="result" class="result" hidden>
+          <h2 id="resultTitle"></h2>
+          <div class="size-row">
+            <div class="size-box">
+              <span class="size-label">Before</span>
+              <span id="sizeBefore" class="size-value"></span>
+            </div>
+            <div class="size-arrow" aria-hidden="true">→</div>
+            <div class="size-box highlight">
+              <span class="size-label">After</span>
+              <span id="sizeAfter" class="size-value"></span>
+            </div>
+            <div class="size-box">
+              <span class="size-label">Saved</span>
+              <span id="sizeSaved" class="size-value"></span>
+            </div>
+          </div>
+          <p id="resultNote" class="result-note"></p>
+          <a id="downloadBtn" class="primary download" download>Download compressed PDF</a>
+          <button id="againBtn" type="button" class="link-btn">Compress another PDF</button>
+        </div>
+      </section>
+
+      <section class="card notes">
+        <h2>Before you upload to the form</h2>
+        <ul>
+          <li><strong>Best for scanned documents</strong> — marksheets, certificates, caste/income certificates, ID copies.</li>
+          <li>Pages are rebuilt as images, so <strong>selectable text and search are lost</strong>. For a text PDF you need to keep searchable, use a different tool.</li>
+          <li>Open the downloaded PDF and <strong>check every page is readable</strong> — a very small target on a dense scan can blur small print.</li>
+          <li>Password-protected PDFs are not supported. Remove the password first.</li>
+          <li><strong>100% private:</strong> everything runs in your browser. No upload, no server, no tracking.</li>
+        </ul>
+      </section>
+
+      <footer class="footer">
+        Built by <a href="https://github.com/Riteshmallcodes">Ritesh Kumar Mall</a> — small tools that solve real problems.
+      </footer>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
